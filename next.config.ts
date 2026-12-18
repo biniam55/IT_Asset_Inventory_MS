@@ -1,14 +1,23 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Output as standalone for Docker deployment
+  output: 'standalone',
+
+  // Disable x-powered-by header
+  poweredByHeader: false,
+
+  // Allow images from same host
+  images: {
+    unoptimized: true,
+  },
+
+  // Turbopack CSS config (Tailwind v4)
   turbopack: {
     rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
+      '*.css': {
+        loaders: ['@tailwindcss/turbopack'],
+        as: '*.css',
       },
     },
   },

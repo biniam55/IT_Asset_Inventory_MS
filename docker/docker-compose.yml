@@ -1,0 +1,67 @@
+services:
+  # ── Application ───────────────────────────────────────────────────
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: it-asset-app
+    restart: unless-stopped
+    env_file:
+      - ../.env.production
+    environment:
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://mongo:27017/it_asset_inventory
+      - MONGODB_DB_NAME=it_asset_inventory
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - it-asset-net
+    expose:
+      - "3000"
+
+  # ── MongoDB ───────────────────────────────────────────────────────
+  mongo:
+    image: mongo:7
+    container_name: it-asset-mongo
+    restart: unless-stopped
+    environment:
+      - MONGO_INITDB_DATABASE=it_asset_inventory
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
+    networks:
+      - it-asset-net
+    expose:
+      - "27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ── Nginx reverse proxy with self-signed TLS ─────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: it-asset-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - app
+    networks:
+      - it-asset-net
+
+volumes:
+  mongo-data:
+    name: it-asset-mongo-data
+
+networks:
+  it-asset-net:
+    name: it-asset-network
+    driver: bridge
